@@ -1,0 +1,21 @@
+# .NET build output and IDE state
+**/bin/
+**/obj/
+**/.vs/
+*.user
+*.suo
+
+# Angular build output and caches
+Client/node_modules/
+Client/dist/
+Client/.angular/
+
+# SQLite runtime files
+*.db
+*.db-shm
+*.db-wal
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
