@@ -1,0 +1,162 @@
+<section class="page">
+  <a class="back-link" routerLink="/rooms">
+    <span aria-hidden="true">←</span> All rooms
+  </a>
+
+  @if (roomLoading) {
+    <div class="status-panel" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Loading room details…</p>
+    </div>
+  } @else if (roomError) {
+    <div class="status-panel status-panel--error" role="alert">
+      <h1 class="status-title">Room unavailable</h1>
+      <p>{{ roomError }}</p>
+      <div class="status-actions">
+        @if (roomId > 0) {
+          <button type="button" class="btn btn--primary" (click)="loadRoom()">
+            Try again
+          </button>
+        }
+        <a class="btn btn--ghost" routerLink="/rooms">Back to rooms</a>
+      </div>
+    </div>
+  } @else if (room) {
+    <header class="page-head schedule-head">
+      <div class="page-head__text">
+        <p class="eyebrow">Room schedule</p>
+        <h1 class="page-title">{{ room.name }}</h1>
+        <div class="meta-row">
+          <span class="badge">Floor {{ room.floor }}</span>
+          <span class="badge badge--muted">{{ room.capacity }} seats</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn--primary" (click)="toggleForm()">
+        {{ formOpen ? 'Hide booking form' : 'New booking' }}
+      </button>
+    </header>
+
+    <div class="card schedule-toolbar">
+      <div class="schedule-toolbar__date field">
+        <label for="schedule-date">Schedule date</label>
+        <input
+          id="schedule-date"
+          type="date"
+          [value]="selectedDate"
+          (change)="onDateSelected($event)"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="btn btn--ghost btn--sm"
+        (click)="goToToday()"
+        [disabled]="isTodaySelected"
+      >
+        Today
+      </button>
+
+      <p class="schedule-toolbar__summary" aria-live="polite">
+        @if (bookingsLoading) {
+          Loading bookings…
+        } @else {
+          {{ bookings.length }}
+          {{ bookings.length === 1 ? 'booking' : 'bookings' }} on this day
+        }
+      </p>
+    </div>
+
+    @if (notice) {
+      <div
+        class="alert"
+        [class.alert--success]="notice.type === 'success'"
+        [class.alert--error]="notice.type === 'error'"
+        role="status"
+      >
+        {{ notice.message }}
+      </div>
+    }
+
+    <div class="schedule-layout" [class.schedule-layout--with-form]="formOpen">
+      <section class="card schedule-card" aria-labelledby="schedule-heading">
+        <div class="section-head">
+          <h2 id="schedule-heading" class="section-title">
+            Bookings on {{ selectedDateLabel }}
+          </h2>
+        </div>
+
+        @if (bookingsLoading) {
+          <div class="status-panel status-panel--compact" role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <p>Loading bookings…</p>
+          </div>
+        } @else if (bookingsError) {
+          <div class="status-panel status-panel--compact status-panel--error" role="alert">
+            <h3 class="status-title">We couldn’t load this schedule</h3>
+            <p>{{ bookingsError }}</p>
+            <button type="button" class="btn btn--primary btn--sm" (click)="loadBookings()">
+              Try again
+            </button>
+          </div>
+        } @else if (bookings.length === 0) {
+          <div class="status-panel status-panel--compact empty-state">
+            <h3 class="status-title">No bookings for this day</h3>
+            <p>The room is free. Create a booking to reserve a time slot.</p>
+            @if (!formOpen) {
+              <button
+                type="button"
+                class="btn btn--primary btn--sm"
+                (click)="toggleForm()"
+              >
+                New booking
+              </button>
+            } @else {
+              <p class="empty-state__hint">Use the form to create the first booking.</p>
+            }
+          </div>
+        } @else {
+          <ol class="booking-list">
+            @for (booking of bookings; track booking.id) {
+              <li class="booking-item">
+                <div class="booking-item__time">
+                  <span class="booking-item__range">
+                    {{ formatTime(booking.startTime) }} – {{ formatTime(booking.endTime) }}
+                  </span>
+                  <span class="booking-item__duration">
+                    {{ durationLabel(booking.startTime, booking.endTime) }}
+                  </span>
+                </div>
+
+                <div class="booking-item__body">
+                  <h3 class="booking-item__title">{{ booking.title }}</h3>
+                  <p class="booking-item__meta">Booked by {{ booking.bookedBy }}</p>
+                </div>
+
+                <button
+                  type="button"
+                  class="btn btn--danger-ghost btn--sm"
+                  (click)="cancelBooking(booking)"
+                  [disabled]="cancellingId === booking.id"
+                  [attr.aria-label]="'Cancel booking ' + booking.title"
+                >
+                  {{ cancellingId === booking.id ? 'Cancelling…' : 'Cancel' }}
+                </button>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      @if (formOpen) {
+        <app-booking-form
+          [roomId]="room.id"
+          [roomName]="room.name"
+          [date]="selectedDate"
+          (bookingCreated)="onBookingCreated($event)"
+          (closed)="closeForm()"
+        />
+      }
+    </div>
+  }
+</section>

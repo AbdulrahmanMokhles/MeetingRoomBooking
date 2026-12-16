@@ -1,0 +1,115 @@
+<section class="card booking-form" aria-labelledby="booking-form-title">
+  <div class="section-head">
+    <h2 id="booking-form-title" class="section-title">New booking</h2>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="cancel()">
+      Close
+    </button>
+  </div>
+
+  <p class="booking-form__context">
+    {{ roomName || 'Selected room' }}<span aria-hidden="true"> · </span>{{ dateLabel }}
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label for="booking-title">Title</label>
+      <input
+        id="booking-title"
+        type="text"
+        formControlName="title"
+        maxlength="120"
+        autocomplete="off"
+        placeholder="e.g. Sprint planning"
+        [attr.aria-invalid]="titleError ? 'true' : null"
+        [attr.aria-describedby]="titleError ? 'booking-title-error' : null"
+      />
+      @if (titleError) {
+        <p class="field-error" id="booking-title-error">{{ titleError }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="booking-booked-by">Booked by</label>
+      <input
+        id="booking-booked-by"
+        type="text"
+        formControlName="bookedBy"
+        maxlength="120"
+        autocomplete="off"
+        placeholder="Name or email"
+        [attr.aria-invalid]="bookedByError ? 'true' : null"
+        [attr.aria-describedby]="bookedByError ? 'booking-booked-by-error' : null"
+      />
+      @if (bookedByError) {
+        <p class="field-error" id="booking-booked-by-error">{{ bookedByError }}</p>
+      }
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="booking-start-time">Start time</label>
+        <input
+          id="booking-start-time"
+          type="time"
+          formControlName="startTime"
+          step="900"
+          min="08:00"
+          max="20:00"
+          [attr.aria-invalid]="startTimeError ? 'true' : null"
+          [attr.aria-describedby]="startTimeError ? 'booking-start-time-error' : null"
+        />
+        @if (startTimeError) {
+          <p class="field-error" id="booking-start-time-error">{{ startTimeError }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="booking-end-time">End time</label>
+        <input
+          id="booking-end-time"
+          type="time"
+          formControlName="endTime"
+          step="900"
+          min="08:00"
+          max="20:00"
+          [attr.aria-invalid]="endTimeError ? 'true' : null"
+          [attr.aria-describedby]="endTimeError ? 'booking-end-time-error' : null"
+        />
+        @if (endTimeError) {
+          <p class="field-error" id="booking-end-time-error">{{ endTimeError }}</p>
+        }
+      </div>
+    </div>
+
+    @if (timeRangeError) {
+      <p class="field-error" role="alert">{{ timeRangeError }}</p>
+    }
+
+    @if (dateInvalid) {
+      <p class="field-error" role="alert">
+        Select a valid date before creating a booking.
+      </p>
+    }
+
+    @if (formError) {
+      <div class="alert alert--error" role="alert">{{ formError }}</div>
+    }
+
+    <p class="field-hint">
+      Bookings must stay within 08:00–20:00 and last no more than four hours.
+    </p>
+
+    <div class="booking-form__actions">
+      <button type="button" class="btn btn--ghost" (click)="cancel()" [disabled]="saving">
+        Cancel
+      </button>
+      <button
+        type="submit"
+        class="btn btn--primary"
+        [disabled]="saving || dateInvalid"
+      >
+        {{ saving ? 'Saving…' : 'Create booking' }}
+      </button>
+    </div>
+  </form>
+</section>
