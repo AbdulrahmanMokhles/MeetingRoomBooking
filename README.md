@@ -31,7 +31,11 @@ bookings after confirmation.
   - Maximum duration is 4 hours (inclusive).
   - Bookings cannot start in the past.
 - Consistent error payload shape `{ "message": "..." }` for validation, missing
-  resources, conflicts, and model-binding errors.
+  resources, conflicts, model-binding errors, and unhandled exceptions.
+- Global exception handling via `GlobalExceptionHandler`: unexpected exceptions are
+  returned in the same `{ message }` shape with a suitable status code
+  (`400`, `404`, `408`, `409`, or `500`). The ASP.NET Core exception-handler
+  middleware logs the unhandled exception.
 - `400` for invalid input, `404` for missing rooms/bookings, `409` for booking
   conflicts, `201` with the created booking for `POST`, `204` for `DELETE`.
 - Swagger UI enabled in Development and CORS configured for the Angular dev server.
@@ -155,6 +159,36 @@ All timestamps use local wall-clock date-time strings without an offset, e.g.
 ```json
 { "message": "A clear, user-displayable error message." }
 ```
+
+Unhandled exceptions are caught by
+`API/Server/Middlewares/GlobalExceptionHandler.cs` and returned in the same shape:
+
+| Exception | HTTP status | Message |
+|-----------|-------------|---------|
+| `SmtpException` | `400` | Failed to send email. |
+| `ArgumentNullException`, `ArgumentException` | `400` | The request is invalid. |
+| `KeyNotFoundException` | `404` | The requested resource was not found. |
+| `InvalidOperationException` | `409` | The request could not be completed because of a conflict. |
+| `TimeoutException` | `408` | The request timed out. Please try again. |
+| Any other exception | `500` | An unexpected error occurred. Please try again. |
+
+Unhandled exceptions are logged by ASP.NET Core's exception-handler middleware.
+Response bodies never include exception details; `500` responses only return the
+generic message shown in the table above.
+
+The handler is registered at startup in `API/Server/Program.cs`:
+
+```csharp
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+// ...
+app.UseExceptionHandler();
+```
+
+`AddProblemDetails()` is required by the .NET 9 exception-handler middleware as
+its fallback response writer. Since `GlobalExceptionHandler` handles every
+exception and returns `true`, the built-in ProblemDetails fallback is never
+reached and all unhandled exceptions use the `{ "message": "..." }` shape above.
 
 ### `GET /api/rooms`
 
@@ -291,7 +325,8 @@ MeetingRoomBooking/
       Repos/           BaseRepo<T>, RoomRepo, BookingRepo (booking rules)
     Server/
       Controllers/     RoomsController, BookingsController
-      Program.cs       DI, CORS, Swagger, migrations, error shape
+      Middlewares/     GlobalExceptionHandler.cs
+      Program.cs       DI, CORS, Swagger, migrations, exception handling
       appsettings.json SQLite connection string
   Client/
     src/app/
@@ -320,9 +355,10 @@ MeetingRoomBooking/
   for a time slot and minimum capacity is not implemented.
 - **Docker Compose (optional extra):** not implemented; the projects are run
   directly with the commands above.
-- **Error handling:** unexpected server exceptions are not mapped to a custom
-  JSON error handler yet; a production version would add consistent `500`
-  responses and logging.
+- **Observability:** unhandled exceptions are logged by the framework's
+  exception-handler middleware and returned as user-safe messages by
+  `GlobalExceptionHandler`; structured logging, tracing, and health checks would
+  be added for production monitoring.
 - **Frontend tests:** only the default `AppComponent` spec is present; booking
   form validation and service mapping tests would be added next.
 - **Booking editing/auth:** booking updates, user accounts, and authorization

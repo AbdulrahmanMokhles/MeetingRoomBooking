@@ -4,6 +4,7 @@ using Infrastructure.Data;
 using Infrastructure.Repos;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Server.Middlewares;
 
 internal class Program
 {
@@ -21,6 +22,9 @@ internal class Program
         builder.Services.AddScoped<IBooking, BookingRepo>();
         builder.Services.AddScoped<IRoom, RoomRepo>();
         builder.Services.AddSingleton(TimeProvider.System);
+
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+        builder.Services.AddProblemDetails();
 
         builder.Services.AddCors(options =>
         {
@@ -59,6 +63,8 @@ internal class Program
         }
 
         // Configure the HTTP request pipeline.
+        app.UseExceptionHandler();
+
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
